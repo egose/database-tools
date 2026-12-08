@@ -1,0 +1,21 @@
+{{- if .Values.route.enabled }}
+{{- if .Values.route.host }}
+Open the authenticated backup dashboard at https://{{ .Values.route.host }}.
+{{- else }}
+Find the hostname for the HTTPS backup dashboard:
+
+  oc -n {{ .Release.Namespace }} get route {{ include "backup-server.fullname" . }} -o jsonpath='{.spec.host}'
+{{- end }}
+{{- else }}
+To open the authenticated backup dashboard:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "backup-server.fullname" . }} 8080:{{ .Values.service.port }}
+
+Then visit http://localhost:8080.
+{{- end }}
+
+Sign in with the credentials in Secret {{ include "backup-server.authSecretName" . }}. The username defaults to admin.
+
+To retrieve the password:
+
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "backup-server.authSecretName" . }} -o jsonpath='{.data.BACKUPSERVER__ADMIN_PASSWORD}' | base64 --decode

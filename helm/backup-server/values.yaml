@@ -1,0 +1,60 @@
+image:
+  repository: ghcr.io/egose/database-tools
+  # Required: a build that contains backup-server.
+  tag: ''
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Use an existing Secret with BACKUPSERVER__ADMIN_PASSWORD and optionally
+# BACKUPSERVER__ADMIN_USERNAME. Empty generates and retains <fullname>-auth.
+# The existing Secret can also supply database, storage, and notification variables.
+envSecretName: ''
+# Optional additional Secret for the database, storage, and notification environment
+# variables referenced by the server configuration.
+credentialsSecretName: ''
+env: {}
+
+# Set config (server YAML as values) or configExistingSecret (key: backup-server.yaml).
+# Use ${ENV_VAR} references for credentials in inline config.
+config: {}
+configExistingSecret: ''
+
+service:
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  host: ''
+  tlsSecretName: ''
+
+# Optional OpenShift Route with edge TLS termination. Empty host uses the router's default.
+route:
+  enabled: false
+  host: ''
+  annotations: {}
+
+localStorage:
+  existingClaim: ''
+  mountPath: /backups
+  readOnly: true
+
+scratch:
+  # Size the writable workspace for both the compressed and extracted backup.
+  sizeLimit: ''
+
+serviceAccountName: ''
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+# Empty uses the image's working directory. For an OpenShift-assigned UID,
+# use /home/nonroot/tmp, the chart's writable scratch mount.
+workingDir: ''
+extraVolumes: []
+extraVolumeMounts: []
+resources: {}

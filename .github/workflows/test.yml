@@ -75,6 +75,18 @@ jobs:
     - name: Test embedded asdf plugin
       run: make test-asdf
 
+  helm-chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+    - name: Install pinned Helm
+      run: bash scripts/setup-helm.sh "$RUNNER_TEMP/helm-bin"
+
+    - name: Package and lint chart
+      run: bash scripts/verify-helm-chart.sh "$(cat VERSION)" "$RUNNER_TEMP"
+
   website:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

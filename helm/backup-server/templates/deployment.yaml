@@ -1,0 +1,120 @@
+{{- $name := include "backup-server.fullname" . -}}
+{{- if eq (empty .Values.config) (empty .Values.configExistingSecret) -}}
+{{- fail "set exactly one of config or configExistingSecret" -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "backup-server.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # Keep only one scheduler and restore worker set active during upgrades.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "backup-server.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "backup-server.selectorLabels" . | nindent 8 }}
+      {{- if .Values.config }}
+      annotations:
+        checksum/config: {{ toYaml .Values.config | sha256sum | quote }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.serviceAccountName }}
+      serviceAccountName: {{ . | quote }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: backup-server
+          image: {{ printf "%s:%s" .Values.image.repository (required "set image.tag to a build containing backup-server" .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [backup-server]
+          args: ["--config=/etc/backup-server/backup-server.yaml", "--listen=:8080"]
+          {{- with .Values.workingDir }}
+          workingDir: {{ . | quote }}
+          {{- end }}
+          envFrom:
+            {{- with .Values.credentialsSecretName }}
+            - secretRef:
+                name: {{ . | quote }}
+            {{- end }}
+            - secretRef:
+                name: {{ include "backup-server.authSecretName" . | quote }}
+          {{- with .Values.env }}
+          env:
+            {{- range $key, $value := . }}
+            - name: {{ $key | quote }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/backup-server
+              readOnly: true
+            - name: scratch
+              mountPath: /home/nonroot/tmp
+            {{- with .Values.localStorage.existingClaim }}
+            - name: backups
+              mountPath: {{ $.Values.localStorage.mountPath | quote }}
+              readOnly: {{ $.Values.localStorage.readOnly }}
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: config
+          {{- if .Values.configExistingSecret }}
+          secret:
+            secretName: {{ .Values.configExistingSecret | quote }}
+          {{- else }}
+          configMap:
+            name: {{ $name }}-config
+          {{- end }}
+        - name: scratch
+          {{- with .Values.scratch.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ . | quote }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- with .Values.localStorage.existingClaim }}
+        - name: backups
+          persistentVolumeClaim:
+            claimName: {{ . | quote }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
