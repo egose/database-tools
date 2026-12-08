@@ -2,9 +2,16 @@
 
 Created: 2026-08-24T05:55:13-07:00
 
+Review: 2026-12-08
+
+- Disposition: retained as an active mixed-status record; completed implementation history remains with the unresolved integration and final-review criteria.
+- Evidence: `INTEGRATION-01` remains `in_progress` and `REVIEW-01` remains `blocked` because the recorded evidence lacks the required clean real-host-client or successful CI integration run and completed native reproducibility verification.
+- Verification: documentation and inbound-link review only; no new CI, integration, or reproducibility evidence was assumed or created for this cleanup.
+- Remaining work: resolve the acceptance blockers under `INTEGRATION-01` and `REVIEW-01` before archiving this document.
+
 Related task files:
 
-- `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md`
+- `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md`
 - `docs/tasks/20260823-112531-post-remediation-codebase-health.md`
 
 ## Objective
@@ -336,7 +343,7 @@ References:
 
 - `mongoarchive/main/mongoarchive.go`
 - `mongoarchive/main/mongoarchive_test.go`
-- `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md`
+- `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md`
 - `storage/interface.go`
 - `internal/toolruntime/runtime.go`
 
@@ -439,7 +446,7 @@ Completion evidence:
 - Verified: `go test -race ./postgresarchive/... ./mongoarchive/... ./storage ./internal/... -count=1` passed for all selected packages.
 - Verified: `go test -shuffle=on ./...` and `go test -race -shuffle=on ./...` passed for the full repository, including existing MongoDB archive and restore packages.
 - Verified: `go vet ./...`, `go mod verify`, and `git diff --check` passed.
-- Verified: `go build -ldflags '-X main.version=archive01-test' -o /tmp/opencode/postgres-archive-archive01 ./postgresarchive/main` passed, and the binary reported `postgres-archive version: archive01-test` without requiring `pg_dump`.
+- Verified: `go build -ldflags '-X main.version=archive01-test' -o '<temporary-directory>/postgres-archive-archive01' ./postgresarchive/main` passed, and the binary reported `postgres-archive version: archive01-test` without requiring `pg_dump`.
 - Blockers: none.
 - Residual risk: deterministic unit tests use the secure runner seam rather than a live PostgreSQL server/client. Real `pg_dump` interoperability and round-trip behavior remain intentionally assigned to `INTEGRATION-01`; native/container client packaging remains assigned to `PACKAGE-01` and `CONTAINER-01`. Restore behavior was not implemented in this task.
 
@@ -509,7 +516,7 @@ Completion evidence:
 - Verified: `go test -race ./postgresunarchive/... ./mongounarchive/... ./storage ./internal/... -count=1` passed for every selected package.
 - Verified: `go test -shuffle=on ./...` and `go test -race -shuffle=on ./...` passed for the full repository.
 - Verified: `go vet ./...`, `go mod verify`, and `git diff --check` passed.
-- Verified: `go build -ldflags '-X main.version=restore01-test' -o /tmp/opencode/postgres-unarchive-restore01 ./postgresunarchive/main` passed, and the binary reported `postgres-unarchive version: restore01-test` without requiring `pg_restore`.
+- Verified: `go build -ldflags '-X main.version=restore01-test' -o '<temporary-directory>/postgres-unarchive-restore01' ./postgresunarchive/main` passed, and the binary reported `postgres-unarchive version: restore01-test` without requiring `pg_restore`.
 - Blockers: none.
 - Residual risk: tests use deterministic storage/process seams and the existing provider contract suite rather than a live PostgreSQL server. Real `pg_restore` interoperability and round-trip database results remain intentionally assigned to `INTEGRATION-01`; packaging and client availability remain assigned to `PACKAGE-01` and `CONTAINER-01`.
 
@@ -579,7 +586,7 @@ Completion evidence:
 - Verified after the restore fix and generated sandbox permission repair: `go vet ./...` passed.
 - Verified after the restore fix and generated sandbox permission repair: `git diff --check` passed.
 - Integration attempt: `bats --print-output-on-failure test/test.bats` was run after starting Docker services from `sandbox/docker-compose.yml` and `sandbox/docker-compose-ci.yml`; MongoDB/provider scenarios 1-33 passed, but PostgreSQL scenarios failed because host PostgreSQL clients were unavailable (`pg_dump --version` and `psql --version`: command not found before startup; Bats reported `env: 'psql': Permission denied` and `required PostgreSQL client "pg_dump" was not found in PATH`). `sudo -n true` also failed with `sudo: a password is required`, so host clients could not be installed locally.
-- Integration verification with local workaround: using temporary `/tmp/opencode/pgbin/{psql,pg_dump,pg_restore}` wrappers that execute the pinned PostgreSQL service container clients, `bats --print-output-on-failure test/test.bats` passed all 46 tests. This validates the Bats scenarios, real server round trips, archive payload interoperability, storage/provider behavior, and mixed-family isolation locally, but it is not a substitute for CI or native host-client evidence.
+- Integration verification with local workaround: using temporary `{psql,pg_dump,pg_restore}` wrappers under `<temporary-directory>/pgbin` that execute the pinned PostgreSQL service container clients, `bats --print-output-on-failure test/test.bats` passed all 46 tests. This validates the Bats scenarios, real server round trips, archive payload interoperability, storage/provider behavior, and mixed-family isolation locally, but it is not a substitute for CI or native host-client evidence.
 - Local environmental notes: initial compose startup also hit occupied host ports `8080` and `5432`; the local-only `.env.test` used `FAKE_GCP_PORT=18080` and `POSTGRES_PORT=15432` for the successful workaround run. Compose services were torn down with `docker-compose --env-file .env.test -f sandbox/docker-compose.yml -f sandbox/docker-compose-ci.yml down -v --remove-orphans`; generated `sandbox/mnt/postgres` permissions were repaired with a temporary Docker `chmod` container so repository checks could traverse the workspace.
 - Blockers: no clean run with real host PostgreSQL client executables was possible in this local environment, and no Docker-capable CI run URL/evidence was available in this session. Task status remains `in_progress` under the status rules until real-client CI or equivalent real-client local evidence is recorded.
 - Residual risk: the local passing Bats run used Docker-exec client wrappers rather than native `pg_dump`, `pg_restore`, and `psql` binaries in host `PATH`; CI is configured to install `postgresql-client-16` and should provide the required real-client evidence before marking this task completed.
@@ -642,7 +649,7 @@ Completion evidence:
 - Documented: `docs/release-artifact-policy.md` now states the exact native archive contents, deterministic metadata policy, four-wrapper version verification, and external PostgreSQL native-client dependency contract.
 - Verified: `make build VERSION=package01-test` passed and produced all four binaries.
 - Verified: `./dist/mongo-archive --version`, `./dist/mongo-unarchive --version`, `./dist/postgres-archive --version`, and `./dist/postgres-unarchive --version` all reported `package01-test`; PostgreSQL `--version` checks did not require native PostgreSQL clients.
-- Verified: `if env PATH=/tmp/opencode ./dist/postgres-archive --database=package01_missing_client --local-path=./dist/package01-missing-client-check; then exit 1; fi` passed by returning a nonzero operational failure with `required PostgreSQL client "pg_dump" was not found in PATH; install PostgreSQL client tools and ensure pg_dump is executable`.
+- Verified: `if env PATH='<temporary-directory>' ./dist/postgres-archive --database=package01_missing_client --local-path=./dist/package01-missing-client-check; then exit 1; fi` passed by returning a nonzero operational failure with `required PostgreSQL client "pg_dump" was not found in PATH; install PostgreSQL client tools and ensure pg_dump is executable`.
 - Verified: `make test-asdf` passed all 9 Bats tests.
 - Verified: `go test -shuffle=on ./...`, `go vet ./...`, `go mod verify`, and `git diff --check` passed.
 - Verified: `VERSION=package01-test SOURCE_DATE_EPOCH=0 pnpm run release:build` passed for all 15 existing targets and all four wrappers.

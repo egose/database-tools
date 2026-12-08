@@ -2,7 +2,14 @@
 
 Created: 2026-08-13T10:59:20
 
-Related task file: `docs/tasks/20260804-165757-codebase-health-remediation.md`
+Review: 2026-12-08
+
+- Disposition: archived as completed remediation history; all task entries and the recorded residual risk remain intact.
+- Evidence: `CONTRACT-01`, `DOCS-01`, and `REVIEW-01` are recorded as completed with implementation, documentation, and independent-review evidence.
+- Verification: documentation and inbound-link review only; historical acceptance checks were not rerun for this archival decision.
+- Remaining work: no open task entries in this document. Later verification and release work remains in `docs/tasks/20260823-112531-post-remediation-codebase-health.md` and `docs/tasks/20260824-055513-postgresql-backup-restore-support.md`.
+
+Related task file: `docs/tasks/archive/20260804-165757-codebase-health-remediation.md`
 
 ## Objective
 
@@ -32,9 +39,9 @@ Confirmed code references:
 - `mongoarchive/main/mongoarchive.go:382-404`
 - `internal/toolconfig/shared.go:537-579`
 - `README.md:133`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:320-321`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:338`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:797`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:327-328`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:345`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:804`
 
 Relevant repository verification commands:
 
@@ -84,8 +91,8 @@ References:
 - `mongoarchive/main/mongoarchive.go:382-404`
 - `internal/toolconfig/shared.go:537-579`
 - `README.md:133`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:320-321`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:338`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:327-328`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:345`
 
 Finding:
 
@@ -143,7 +150,7 @@ References:
 
 - `README.md:133`
 - `flags.md`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:797`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:804`
 
 Finding:
 
