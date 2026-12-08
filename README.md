@@ -10,7 +10,7 @@ This repository provides supplementary tools for MongoDB and PostgreSQL backup a
 
 Native release archives install the four Go wrappers only. PostgreSQL operations on native installs require compatible `pg_dump` and `pg_restore` executables in `PATH`; the wrappers' `--version` commands do not require those clients. The published container image includes pinned PostgreSQL client tools and verifies `pg_dump` and `pg_restore` during release.
 
-Run `backup-server` from a source build or the database-tools container image. See the [server configuration and Helm deployment guide](docs/backup-server.md).
+Run `backup-server` from a source build or the database-tools container image. See the [server configuration and Helm deployment guide](docs/backup-server.md). For Azure Container Apps, use the [Terraform deployment](terraform/azure-container-app/README.md).
 
 ## 🚀 Building the Tools
 

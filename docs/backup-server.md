@@ -88,6 +88,10 @@ Successful runs notify every selected channel except failure-only channels. Fail
 
 `notificationTimeout` defaults to `30s` and applies separately to each delivery. Delivery errors are logged with the schedule and channel names but do not change the recorded backup result or prevent delivery to the remaining channels. Schedules without selected channels run without delivery.
 
+## Deploy to Azure Container Apps
+
+The [`terraform/azure-container-app`](../terraform/azure-container-app) Terraform root deploys the server to Azure Container Apps with restricted HTTPS ingress, generated credentials, health probes, and a private Azure Blob backup container. Its README covers Azure provider registration, database and notification configuration, remote state, and validation with mocked Terraform plans.
+
 ## Deploy with Helm
 
 Use [`helm/backup-server`](../helm/backup-server) with an image that contains `backup-server`. You can build one from this repository's `Dockerfile`, then push it to a registry your cluster can pull from. Set `image.repository` and `image.tag` accordingly.
