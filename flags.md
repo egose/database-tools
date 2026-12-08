@@ -399,3 +399,19 @@ PostgreSQL commands read command-specific variables first, then shared PostgreSQ
 | `ARCHIVE_MAX_ENTRY_BYTES` | `POSTGRESUNARCHIVE__ARCHIVE_MAX_ENTRY_BYTES`, `POSTGRES__ARCHIVE_MAX_ENTRY_BYTES`, `ARCHIVE_MAX_ENTRY_BYTES` |
 | `ARCHIVE_MAX_TOTAL_BYTES` | `POSTGRESUNARCHIVE__ARCHIVE_MAX_TOTAL_BYTES`, `POSTGRES__ARCHIVE_MAX_TOTAL_BYTES`, `ARCHIVE_MAX_TOTAL_BYTES` |
 | `STORAGE_OPERATION_TIMEOUT` | `POSTGRESUNARCHIVE__STORAGE_OPERATION_TIMEOUT`, `POSTGRES__STORAGE_OPERATION_TIMEOUT`, `STORAGE_OPERATION_TIMEOUT` |
+
+
+## `backup-server`
+
+| Flag | Environment Variable | Type | Description |
+| ---- | -------------------- | ---- | ----------- |
+| `--config` | _(no env var)_ | string | path to the server YAML configuration |
+| `--listen` | _(no env var)_ | string | override listenAddress from configuration |
+| `--version` | _(no env var)_ | bool | show the version |
+
+### Environment-Only Variables
+
+| Environment Variable | Default | Description |
+| -------------------- | ------- | ----------- |
+| `BACKUPSERVER__ADMIN_USERNAME` | admin | HTTP Basic authentication username |
+| `BACKUPSERVER__ADMIN_PASSWORD` | _(none)_ | Required HTTP Basic authentication password |

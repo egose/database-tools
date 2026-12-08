@@ -1,0 +1,18 @@
+{{template "header" .}}
+<p><a href="/storages/{{.Storage}}">{{.Storage}}</a> / <code>{{.File}}</code></p>
+{{if .Problem}}<p class="notice" role="alert">{{.Problem}}</p>{{end}}
+{{if .Targets}}
+<form method="post" action="/storages/{{.Storage}}/backups/{{.File}}/restore" class="restore-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <p>Restoring writes into the selected database. A failure can leave partial changes.</p>
+  <label for="database">Target endpoint</label>
+  <select name="database" id="database" required>
+    <option value="">Select an endpoint</option>
+    {{range .Targets}}<option value="{{.Name}}">{{.Name}} ({{.Database}})</option>{{end}}
+  </select>
+  <label for="confirm">Type the target endpoint name to confirm</label>
+  <input name="confirm" id="confirm" autocomplete="off" required>
+  <button type="submit">Start restore</button>
+</form>
+{{else}}<p class="muted">No eligible restore targets are configured for this storage.</p>{{end}}
+{{template "footer" .}}

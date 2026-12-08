@@ -82,8 +82,10 @@ jobs:
           unarchive_version="$(docker run --rm "$IMAGE_REF" mongo-unarchive --version)"
           postgres_archive_version="$(docker run --rm "$IMAGE_REF" postgres-archive --version)"
           postgres_unarchive_version="$(docker run --rm "$IMAGE_REF" postgres-unarchive --version)"
+          backup_server_version="$(docker run --rm "$IMAGE_REF" backup-server --version)"
           pg_dump_version="$(docker run --rm "$IMAGE_REF" pg_dump --version)"
           pg_restore_version="$(docker run --rm "$IMAGE_REF" pg_restore --version)"
+          psql_version="$(docker run --rm "$IMAGE_REF" psql --version)"
 
           if [ "$version_label" != "$TAG_NAME" ]; then
             printf 'OCI version label mismatch: expected %s, got %s\n' "$TAG_NAME" "$version_label" >&2
@@ -111,6 +113,10 @@ jobs:
             *"$TAG_NAME"*|*"$expected_normalized"*) ;;
             *) printf 'postgres-unarchive version mismatch: %s\n' "$postgres_unarchive_version" >&2; exit 1 ;;
           esac
+          case "$backup_server_version" in
+            *"$TAG_NAME"*|*"$expected_normalized"*) ;;
+            *) printf 'backup-server version mismatch: %s\n' "$backup_server_version" >&2; exit 1 ;;
+          esac
 
           bash ./scripts/container-roundtrip.sh "$IMAGE_REF"
 
@@ -119,8 +125,10 @@ jobs:
             printf -- '- `mongo-unarchive --version`: `%s`\n' "$unarchive_version"
             printf -- '- `postgres-archive --version`: `%s`\n' "$postgres_archive_version"
             printf -- '- `postgres-unarchive --version`: `%s`\n' "$postgres_unarchive_version"
+            printf -- '- `backup-server --version`: `%s`\n' "$backup_server_version"
             printf -- '- `pg_dump --version`: `%s`\n' "$pg_dump_version"
             printf -- '- `pg_restore --version`: `%s`\n' "$pg_restore_version"
+            printf -- '- `psql --version`: `%s`\n' "$psql_version"
             printf -- '- Container PostgreSQL round trip: passed\n'
             printf -- '- OCI version label: `%s`\n' "$version_label"
             printf -- '- OCI revision label: `%s`\n' "$revision_label"

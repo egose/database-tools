@@ -1,0 +1,33 @@
+{{template "header" .}}
+<p>{{template "state" .State}} <span class="muted">Last checked: {{formatTime .State.CheckedAt}}</span></p>
+{{if .State.Problem}}
+<p class="notice" role="status">{{.State.Problem}} {{if not .State.ListedAt.IsZero}}Showing results from {{formatTime .State.ListedAt}}.{{end}}</p>
+{{end}}
+{{if .Backups}}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Backup</th><th>Last modified</th><th>Size (bytes)</th><th>Actions</th></tr></thead>
+    <tbody>
+      {{range .Backups}}
+      {{$file := fileName .Name}}
+      <tr>
+        <td><code>{{$file}}</code></td><td>{{formatTime .ModifiedAt}}</td><td>{{.SizeBytes}}</td>
+        <td class="actions">
+          <a href="/storages/{{$.Name}}/backups/{{$file}}/download">Download</a>
+          {{if $.CanRestore}}<a href="/storages/{{$.Name}}/backups/{{$file}}/restore">Restore</a>{{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if gt .Pages 1}}
+<nav class="pagination" aria-label="Backup pages">
+  {{if .Previous}}<a href="?page={{.Previous}}">Previous</a>{{end}}
+  <span>Page {{.Page}} of {{.Pages}}</span>
+  {{if .Next}}<a href="?page={{.Next}}">Next</a>{{end}}
+</nav>
+{{end}}
+{{else if not .State.ListedAt.IsZero}}<p class="muted">No managed backups found in this storage prefix.</p>
+{{else if not .State.Problem}}<p class="muted">Waiting for the first storage check.</p>{{end}}
+{{template "footer" .}}

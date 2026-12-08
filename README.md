@@ -6,8 +6,11 @@ This repository provides supplementary tools for MongoDB and PostgreSQL backup a
 - **`mongo-unarchive`** – Downloads archived dumps from cloud storage and restores them into a live MongoDB database.
 - **`postgres-archive`** – Runs `pg_dump` in custom format, packages the dump with a manifest, and uploads it to supported storage services.
 - **`postgres-unarchive`** – Downloads a PostgreSQL archive, validates its manifest and payload, and restores it with `pg_restore --exit-on-error`.
+- **`backup-server`** – Monitors configured storage and database endpoints, schedules backups, and serves a dashboard for browsing, downloading, and restoring backups.
 
 Native release archives install the four Go wrappers only. PostgreSQL operations on native installs require compatible `pg_dump` and `pg_restore` executables in `PATH`; the wrappers' `--version` commands do not require those clients. The published container image includes pinned PostgreSQL client tools and verifies `pg_dump` and `pg_restore` during release.
+
+Run `backup-server` from a source build or the database-tools container image. See the [server configuration and Helm deployment guide](docs/backup-server.md).
 
 ## 🚀 Building the Tools
 
@@ -164,6 +167,8 @@ In one-shot mode, any upload or retention failure returns a nonzero exit. In cro
 - AWS SES email
 
 Each backend can be enabled independently, and multiple backends can be enabled at the same time. For archive uploads, multi-backend runs follow the two-phase contract above: upload all configured backends first, then run retention. One-shot runs return nonzero on backend failure, while cron runs log and notify the failed execution without stopping the scheduler.
+
+`backup-server` can also define named notification channels and select zero or more for each backup schedule. See [Scheduled-backup notifications](docs/backup-server.md#scheduled-backup-notifications) for configuration and delivery behavior.
 
 ### Failure-Only Notifications
 

@@ -1,0 +1,165 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1b293b;
+  background: #f4f6fa;
+}
+
+body {
+  margin: 0;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 0.9rem clamp(1rem, 4vw, 3rem);
+  background: #17263a;
+}
+
+.site-header a {
+  color: #f5f8fc;
+}
+
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-header nav,
+.pagination,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+main {
+  max-width: 80rem;
+  margin: auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+}
+
+section {
+  margin-top: 2rem;
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.2rem;
+}
+
+a {
+  color: #164eaa;
+  text-underline-offset: 0.15em;
+}
+
+.muted,
+small {
+  color: #516074;
+}
+
+small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap {
+  overflow: auto;
+  border: 1px solid #d5ddeb;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.65rem 0.8rem;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+td small {
+  white-space: normal;
+}
+
+th {
+  background: #e9eef6;
+}
+
+tr + tr td {
+  border-top: 1px solid #e9eef6;
+}
+
+.state {
+  display: inline-block;
+  padding: 0.12rem 0.55rem;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #e7edf5;
+}
+
+.state[data-state='Available'],
+.state[data-state='Succeeded'] {
+  color: #14532d;
+  background: #d5f3df;
+}
+
+.state[data-state='Unavailable'],
+.state[data-state='Failed'],
+.state[data-state='Timed out'] {
+  color: #861f1f;
+  background: #fde3e3;
+}
+
+.notice {
+  padding: 0.6rem 0.8rem;
+  border-left: 0.25rem solid #a85d12;
+  background: #fff0d9;
+}
+
+.pagination {
+  margin-top: 1rem;
+}
+
+.restore-form {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 36rem;
+  padding: 1rem;
+  border: 1px solid #d5ddeb;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.restore-form p {
+  margin: 0 0 0.4rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid #7c8c9f;
+  border-radius: 0.25rem;
+}
+
+button {
+  justify-self: start;
+  color: #fff;
+  background: #164eaa;
+  cursor: pointer;
+}
