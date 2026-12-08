@@ -3,12 +3,20 @@ package notification
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 )
+
+type httpDoerFunc func(*http.Request) (*http.Response, error)
+
+func (f httpDoerFunc) Do(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
 
 func TestSlackSendPostsPayload(t *testing.T) {
 	var payload map[string]interface{}
@@ -35,6 +43,39 @@ func TestSlackSendPostsPayload(t *testing.T) {
 	}
 }
 
+func TestSlackSendEventPostsScheduleDetails(t *testing.T) {
+	var payload map[string]interface{}
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer r.Body.Close()
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Fatalf("Decode() error = %v", err)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	slack := &Slack{Client: server.Client()}
+	if err := slack.Init(server.URL, "[production]", false, false); err != nil {
+		t.Fatal(err)
+	}
+	event := Event{
+		Success: true, Location: time.UTC, Title: `Scheduled backup "nightly" completed successfully`,
+		DetailLabel: "Backup", Detail: "Database: source\nStorage: archive",
+	}
+	if err := slack.SendEvent(context.Background(), event); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`[production] Scheduled backup \"nightly\" completed successfully`, "Database: source\\nStorage: archive", "Backup"} {
+		if !strings.Contains(string(encoded), want) {
+			t.Fatalf("SendEvent() payload = %s, missing %q", encoded, want)
+		}
+	}
+}
+
 func TestSlackSendReturnsHTTPError(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "nope", http.StatusBadGateway)
@@ -45,6 +86,20 @@ func TestSlackSendReturnsHTTPError(t *testing.T) {
 	_ = slack.Init(server.URL, "", false, false)
 	if err := slack.Send(context.Background(), false, time.UTC, "boom"); err == nil {
 		t.Fatal("Send() expected HTTP error")
+	}
+}
+
+func TestSlackSendErrorOmitsWebhookURL(t *testing.T) {
+	webhookURL := "https://hooks.slack.example/services/secret-token"
+	slack := &Slack{Client: httpDoerFunc(func(request *http.Request) (*http.Response, error) {
+		return nil, &url.Error{Op: "Post", URL: request.URL.String(), Err: errors.New("connection refused")}
+	})}
+	if err := slack.Init(webhookURL, "", false, false); err != nil {
+		t.Fatal(err)
+	}
+	err := slack.Send(context.Background(), false, time.UTC, "boom")
+	if err == nil || strings.Contains(err.Error(), "secret-token") || !strings.Contains(err.Error(), "connection refused") {
+		t.Fatalf("Send() error = %v, want a redacted connection error", err)
 	}
 }
 

@@ -124,7 +124,7 @@ func TestLookupObjectCandidatesSupportsPrefixedAndLegacyLookups(t *testing.T) {
 
 func TestDeleteExpiredObjectsOnlyDeletesEligibleScopedBackups(t *testing.T) {
 	now := time.Date(2026, time.August, 12, 12, 0, 0, 0, time.UTC)
-	candidates := []objectTimestamp{
+	candidates := []BackupObject{
 		{Name: "outside/9987654321000-2026-08-10T010203.456Z.tar.gz", ModifiedAt: now.Add(-72 * time.Hour)},
 		{Name: "custom/not-a-backup.tar.gz", ModifiedAt: now.Add(-72 * time.Hour)},
 		{Name: "custom/9987654321000-2026-08-10T010203.456Z.tar.gz", ModifiedAt: now.Add(-72 * time.Hour)},
@@ -148,7 +148,7 @@ func TestDeleteExpiredObjectsOnlyDeletesEligibleScopedBackups(t *testing.T) {
 
 func TestDeleteExpiredObjectsKeepsDatabasePrefixesIsolated(t *testing.T) {
 	now := time.Date(2026, time.August, 24, 12, 0, 0, 0, time.UTC)
-	objects := []objectTimestamp{
+	objects := []BackupObject{
 		{Name: "mongo-archive/9987654321000-2026-08-20T010203.456Z.tar.gz", ModifiedAt: now.Add(-96 * time.Hour)},
 		{Name: "postgres-archive/9987654320999-2026-08-20T010203.456Z.tar.gz", ModifiedAt: now.Add(-96 * time.Hour)},
 	}
@@ -172,7 +172,7 @@ func TestDeleteExpiredObjectsKeepsDatabasePrefixesIsolated(t *testing.T) {
 func TestDeleteExpiredObjectsReturnsDeletionFailure(t *testing.T) {
 	now := time.Date(2026, time.August, 12, 12, 0, 0, 0, time.UTC)
 	deleteErr := errors.New("boom")
-	err := deleteExpiredObjects([]objectTimestamp{{
+	err := deleteExpiredObjects([]BackupObject{{
 		Name:       "custom/9987654321000-2026-08-10T010203.456Z.tar.gz",
 		ModifiedAt: now.Add(-72 * time.Hour),
 	}}, "custom", 1, now, "", func(string) error {

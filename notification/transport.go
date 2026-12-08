@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -77,6 +78,11 @@ func sendWebhookJSON(ctx context.Context, client httpDoer, webhookURL string, pa
 
 	resp, err := httpClientOrDefault(client).Do(req)
 	if err != nil {
+		// url.Error includes the webhook URL, whose path often contains a secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		return fmt.Errorf("send webhook request: %w", err)
 	}
 	defer resp.Body.Close()

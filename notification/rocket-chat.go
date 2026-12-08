@@ -27,11 +27,19 @@ func (this *RocketChat) Init(webhookUrl, webhookPrefix string, notifyOnFailureOn
 }
 
 func (this *RocketChat) Send(ctx context.Context, success bool, loc *time.Location, filenameOrError string) error {
+	return this.send(ctx, success, BuildMessage(success, loc, this.WebhookPrefix, filenameOrError))
+}
+
+func (this *RocketChat) SendEvent(ctx context.Context, event Event) error {
+	event.Prefix = this.WebhookPrefix
+	return this.send(ctx, event.Success, BuildEventMessage(event))
+}
+
+func (this *RocketChat) send(ctx context.Context, success bool, msg Message) error {
 	if success && this.notifyOnFailureOnly {
 		return nil
 	}
 
-	msg := BuildMessage(success, loc, this.WebhookPrefix, filenameOrError)
 	attachments := []map[string]interface{}{
 		{
 			"title": "Details",

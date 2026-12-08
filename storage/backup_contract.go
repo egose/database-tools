@@ -89,8 +89,8 @@ func isEligibleBackupObject(name string, prefix string) bool {
 	return backupObjectPattern.MatchString(remainder)
 }
 
-func latestEligibleObject(candidates []objectTimestamp, prefix string) (objectTimestamp, bool) {
-	filtered := make([]objectTimestamp, 0, len(candidates))
+func latestEligibleObject(candidates []BackupObject, prefix string) (BackupObject, bool) {
+	filtered := make([]BackupObject, 0, len(candidates))
 	for _, candidate := range candidates {
 		if !isEligibleBackupObject(candidate.Name, prefix) {
 			continue
@@ -101,7 +101,7 @@ func latestEligibleObject(candidates []objectTimestamp, prefix string) (objectTi
 	return latestObject(filtered)
 }
 
-func deleteExpiredObjects(candidates []objectTimestamp, prefix string, expiryDays int, now time.Time, preserveName string, deleteFn func(string) error) error {
+func deleteExpiredObjects(candidates []BackupObject, prefix string, expiryDays int, now time.Time, preserveName string, deleteFn func(string) error) error {
 	if expiryDays == 0 {
 		return nil
 	}

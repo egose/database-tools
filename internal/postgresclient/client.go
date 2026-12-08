@@ -59,6 +59,7 @@ type Client string
 const (
 	PGDump    Client = "pg_dump"
 	PGRestore Client = "pg_restore"
+	PSQL      Client = "psql"
 )
 
 // ProcessFactory is injectable so callers can test process behavior without
@@ -139,6 +140,13 @@ func (r *Runner) Restore(ctx context.Context, connection ConnectionOptions, inpu
 		"--no-password",
 		"--exit-on-error",
 		inputPath,
+	})
+}
+
+// Ping checks that the configured role can connect to the named database.
+func (r *Runner) Ping(ctx context.Context, connection ConnectionOptions) error {
+	return r.run(ctx, PSQL, connection, []string{
+		"--no-psqlrc", "--no-password", "--set=ON_ERROR_STOP=1", "--command=SELECT 1",
 	})
 }
 
@@ -442,7 +450,7 @@ func (connection ConnectionOptions) secrets() []string {
 }
 
 func validateClient(client Client) error {
-	if client != PGDump && client != PGRestore {
+	if client != PGDump && client != PGRestore && client != PSQL {
 		return fmt.Errorf("unsupported PostgreSQL client %q", client)
 	}
 	return nil

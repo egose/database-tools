@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"time"
 
@@ -31,7 +32,7 @@ type AwsS3 struct {
 	uploadObject     func(context.Context, string, string) (string, error)
 	downloadObject   func(context.Context, string, *os.File) error
 	objectExists     func(context.Context, string) (bool, error)
-	listObjectPages  func(context.Context, func([]objectTimestamp) bool) error
+	listObjectPages  func(context.Context, func([]BackupObject) bool) error
 	deleteObject     func(context.Context, string) error
 }
 
@@ -84,13 +85,13 @@ func (this *AwsS3) GetTargetObjectName(ctx context.Context, objectKey string) (s
 }
 
 func (this *AwsS3) getLastUpdatedObjectName(ctx context.Context) (string, error) {
-	var latest objectTimestamp
+	var latest BackupObject
 	hasLatest := false
 
-	err := this.awsListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	err := this.awsListObjectPages(ctx, func(candidates []BackupObject) bool {
 		pageLatest, ok := latestEligibleObject(candidates, this.BackupPrefix)
 		if ok {
-			latestPtr := chooseLaterObject(func() *objectTimestamp {
+			latestPtr := chooseLaterObject(func() *BackupObject {
 				if !hasLatest {
 					return nil
 				}
@@ -167,6 +168,23 @@ func (this *AwsS3) Download(ctx context.Context, objectName string, filePath str
 	})
 }
 
+func (this *AwsS3) ListBackups(ctx context.Context) ([]BackupObject, error) {
+	return listBackups(ctx, this.BackupPrefix, this.awsListObjectPages)
+}
+
+func (this *AwsS3) OpenObject(ctx context.Context, name string) (io.ReadCloser, int64, error) {
+	response, err := this.Service.GetObjectWithContext(contextOrBackground(ctx), &s3.GetObjectInput{
+		Bucket: aws.String(this.Bucket), Key: aws.String(name),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	if response.ContentLength == nil {
+		return response.Body, -1, nil
+	}
+	return response.Body, *response.ContentLength, nil
+}
+
 func (this *AwsS3) DeleteOldObjects(ctx context.Context, currentObjectName string) error {
 	ctx = contextOrBackground(ctx)
 
@@ -178,7 +196,7 @@ func (this *AwsS3) DeleteOldObjects(ctx context.Context, currentObjectName strin
 	now := time.Now()
 	var pageErr error
 
-	err := this.awsListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	err := this.awsListObjectPages(ctx, func(candidates []BackupObject) bool {
 		for _, obj := range candidates {
 			daysOld := now.Sub(obj.ModifiedAt).Hours() / 24
 			mlog.Logvf(mlog.Info, "Checking object: %s (%.1f days old)", obj.Name, daysOld)
@@ -235,18 +253,18 @@ func (this *AwsS3) awsObjectExists(ctx context.Context, objectKey string) (bool,
 	return false, fmt.Errorf("failed to retrieve metadata: %w", err)
 }
 
-func (this *AwsS3) awsListObjectPages(ctx context.Context, handle func([]objectTimestamp) bool) error {
+func (this *AwsS3) awsListObjectPages(ctx context.Context, handle func([]BackupObject) bool) error {
 	if this.listObjectPages != nil {
 		return this.listObjectPages(ctx, handle)
 	}
 
 	return this.Service.ListObjectsV2PagesWithContext(ctx, newS3ListObjectsInput(this.Bucket, this.BackupPrefix), func(page *s3.ListObjectsV2Output, lastPage bool) bool {
-		candidates := make([]objectTimestamp, 0, len(page.Contents))
+		candidates := make([]BackupObject, 0, len(page.Contents))
 		for _, obj := range page.Contents {
 			if obj == nil || obj.Key == nil || obj.LastModified == nil {
 				continue
 			}
-			candidates = append(candidates, objectTimestamp{Name: *obj.Key, ModifiedAt: *obj.LastModified})
+			candidates = append(candidates, BackupObject{Name: *obj.Key, ModifiedAt: *obj.LastModified, SizeBytes: aws.Int64Value(obj.Size)})
 		}
 
 		return handle(candidates)

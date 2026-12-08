@@ -616,6 +616,22 @@ func (s StorageOptions) GetRestoreStorages(ctx context.Context, expiryDays int) 
 	return getConfiguredBackends(options, s.Validate)
 }
 
+// GetCatalogStorage opens the specified backend with retention disabled.
+func (s StorageOptions) GetCatalogStorage(ctx context.Context, backend string) (storage.CatalogBackend, error) {
+	switch backend {
+	case storage.BackendLocal:
+		return s.getLocalStorage(0)
+	case storage.BackendAWS:
+		return s.getAwsS3Storage(0)
+	case storage.BackendAzure:
+		return s.getAzBlobStorage(0)
+	case storage.BackendGCP:
+		return s.getGcpStorage(ctx, 0)
+	default:
+		return nil, fmt.Errorf("unknown storage backend %q", backend)
+	}
+}
+
 func (s StorageOptions) Validate() error {
 	return errors.Join(
 		s.validateAzure(),

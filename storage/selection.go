@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 
 	gcs "cloud.google.com/go/storage"
 	"github.com/aws/aws-sdk-go/service/s3"
@@ -17,12 +16,7 @@ const (
 	BackendLocal = "local"
 )
 
-type objectTimestamp struct {
-	Name       string
-	ModifiedAt time.Time
-}
-
-func chooseLaterObject(current *objectTimestamp, candidate objectTimestamp) *objectTimestamp {
+func chooseLaterObject(current *BackupObject, candidate BackupObject) *BackupObject {
 	if candidate.Name == "" || candidate.ModifiedAt.IsZero() {
 		return current
 	}
@@ -35,27 +29,27 @@ func chooseLaterObject(current *objectTimestamp, candidate objectTimestamp) *obj
 	return current
 }
 
-func latestObject(candidates []objectTimestamp) (objectTimestamp, bool) {
-	var latest *objectTimestamp
+func latestObject(candidates []BackupObject) (BackupObject, bool) {
+	var latest *BackupObject
 	for _, candidate := range candidates {
 		latest = chooseLaterObject(latest, candidate)
 	}
 
 	if latest == nil {
-		return objectTimestamp{}, false
+		return BackupObject{}, false
 	}
 
 	return *latest, true
 }
 
-func latestS3Object(objects []*s3.Object) (objectTimestamp, bool) {
-	candidates := make([]objectTimestamp, 0, len(objects))
+func latestS3Object(objects []*s3.Object) (BackupObject, bool) {
+	candidates := make([]BackupObject, 0, len(objects))
 	for _, obj := range objects {
 		if obj == nil || obj.Key == nil || obj.LastModified == nil {
 			continue
 		}
 
-		candidates = append(candidates, objectTimestamp{
+		candidates = append(candidates, BackupObject{
 			Name:       *obj.Key,
 			ModifiedAt: *obj.LastModified,
 		})
@@ -64,14 +58,14 @@ func latestS3Object(objects []*s3.Object) (objectTimestamp, bool) {
 	return latestObject(candidates)
 }
 
-func latestGCPObject(objects []*gcs.ObjectAttrs) (objectTimestamp, bool) {
-	candidates := make([]objectTimestamp, 0, len(objects))
+func latestGCPObject(objects []*gcs.ObjectAttrs) (BackupObject, bool) {
+	candidates := make([]BackupObject, 0, len(objects))
 	for _, obj := range objects {
 		if obj == nil || obj.Name == "" || obj.Updated.IsZero() {
 			continue
 		}
 
-		candidates = append(candidates, objectTimestamp{
+		candidates = append(candidates, BackupObject{
 			Name:       obj.Name,
 			ModifiedAt: obj.Updated,
 		})
