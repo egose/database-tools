@@ -18,29 +18,15 @@ type Message struct {
 }
 
 func BuildMessage(success bool, loc *time.Location, prefix string, filenameOrError string) Message {
-	timestamp := time.Now()
-	if loc != nil {
-		timestamp = timestamp.In(loc)
+	event := Event{
+		Success: success, Location: loc, Prefix: prefix,
+		Title: "Database archiving failed", DetailLabel: "Error", Detail: filenameOrError,
 	}
-
-	msg := Message{
-		FilenameOrError: redactSensitiveText(filenameOrError),
-		CurrentTime:     timestamp.Format("2006-01-02 15:04:05"),
-	}
-
 	if success {
-		msg.Text = joinPrefix(prefix, "Database archiving completed successfully")
-		msg.Status = "Success"
-		msg.Color = "#00AA00"
-		msg.FilenameOrErrorLabel = "Filename"
-		return msg
+		event.Title = "Database archiving completed successfully"
+		event.DetailLabel = "Filename"
 	}
-
-	msg.Text = joinPrefix(prefix, "Database archiving failed")
-	msg.Status = "Failure"
-	msg.Color = "#FF0000"
-	msg.FilenameOrErrorLabel = "Error"
-	return msg
+	return BuildEventMessage(event)
 }
 
 func BuildPlainTextBody(msg Message) string {

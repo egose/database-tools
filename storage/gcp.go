@@ -32,7 +32,7 @@ type GcpStorage struct {
 	uploadObject    func(context.Context, string, string) (string, error)
 	downloadObject  func(context.Context, string, *os.File) error
 	objectExists    func(context.Context, string) (bool, error)
-	listObjectPages func(context.Context, func([]objectTimestamp) bool) error
+	listObjectPages func(context.Context, func([]BackupObject) bool) error
 	deleteObject    func(context.Context, string) error
 }
 
@@ -170,8 +170,8 @@ func (this *GcpStorage) GetTargetObjectName(ctx context.Context, objectName stri
 }
 
 func (this *GcpStorage) getLastUpdatedObjectName(ctx context.Context) (string, error) {
-	var latest *objectTimestamp
-	if err := this.gcpListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	var latest *BackupObject
+	if err := this.gcpListObjectPages(ctx, func(candidates []BackupObject) bool {
 		pageLatest, ok := latestEligibleObject(candidates, this.BackupPrefix)
 		if ok {
 			latest = chooseLaterObject(latest, pageLatest)
@@ -284,6 +284,18 @@ func (this *GcpStorage) Download(ctx context.Context, objectName string, filePat
 	})
 }
 
+func (this *GcpStorage) ListBackups(ctx context.Context) ([]BackupObject, error) {
+	return listBackups(ctx, this.BackupPrefix, this.gcpListObjectPages)
+}
+
+func (this *GcpStorage) OpenObject(ctx context.Context, name string) (io.ReadCloser, int64, error) {
+	reader, err := this.StorageClient.Bucket(this.Bucket).Object(name).NewReader(contextOrBackground(ctx))
+	if err != nil {
+		return nil, 0, err
+	}
+	return reader, reader.Remain(), nil
+}
+
 func (this *GcpStorage) DeleteOldObjects(ctx context.Context, currentObjectName string) error {
 	ctx = contextOrBackground(ctx)
 
@@ -294,7 +306,7 @@ func (this *GcpStorage) DeleteOldObjects(ctx context.Context, currentObjectName 
 	now := time.Now()
 	var pageErr error
 
-	if err := this.gcpListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	if err := this.gcpListObjectPages(ctx, func(candidates []BackupObject) bool {
 		for _, obj := range candidates {
 			daysOld := now.Sub(obj.ModifiedAt).Hours() / 24
 			mlog.Logvf(mlog.Info, "Checking object: %s (%.1f days old)", obj.Name, daysOld)
@@ -332,7 +344,7 @@ func (this *GcpStorage) gcpObjectExists(ctx context.Context, name string) (bool,
 	return true, nil
 }
 
-func (this *GcpStorage) gcpListObjectPages(ctx context.Context, handle func([]objectTimestamp) bool) error {
+func (this *GcpStorage) gcpListObjectPages(ctx context.Context, handle func([]BackupObject) bool) error {
 	if this.listObjectPages != nil {
 		return this.listObjectPages(ctx, handle)
 	}
@@ -351,7 +363,7 @@ func (this *GcpStorage) gcpListObjectPages(ctx context.Context, handle func([]ob
 			return err
 		}
 
-		if !handle([]objectTimestamp{{Name: objAttrs.Name, ModifiedAt: objAttrs.Updated}}) {
+		if !handle([]BackupObject{{Name: objAttrs.Name, ModifiedAt: objAttrs.Updated, SizeBytes: objAttrs.Size}}) {
 			break
 		}
 	}

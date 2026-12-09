@@ -7,6 +7,7 @@ ARG VERSION=localdev
 ARG REVISION=unknown
 
 COPY Makefile go.mod go.sum ./
+COPY cmd ./cmd
 COPY internal ./internal
 COPY mongoarchive ./mongoarchive
 COPY mongounarchive ./mongounarchive
@@ -23,7 +24,7 @@ FROM alpine:3.23.6@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100
 ARG VERSION=localdev
 ARG REVISION=unknown
 ARG SOURCE=https://github.com/egose/database-tools
-ARG POSTGRESQL_CLIENT_PACKAGE=postgresql18-client=18.6-r0
+ARG POSTGRESQL_CLIENT_PACKAGE=postgresql18-client=18.7-r0
 
 LABEL org.opencontainers.image.title="database-tools" \
       org.opencontainers.image.description="MongoDB and PostgreSQL archive and restore tools" \
@@ -41,6 +42,7 @@ COPY --from=build /app/dist/mongo-archive /usr/local/bin/mongo-archive
 COPY --from=build /app/dist/mongo-unarchive /usr/local/bin/mongo-unarchive
 COPY --from=build /app/dist/postgres-archive /usr/local/bin/postgres-archive
 COPY --from=build /app/dist/postgres-unarchive /usr/local/bin/postgres-unarchive
+COPY --from=build /app/dist/backup-server /usr/local/bin/backup-server
 
 USER nonroot
 

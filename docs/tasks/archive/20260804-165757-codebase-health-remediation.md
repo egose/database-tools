@@ -2,6 +2,13 @@
 
 Created: 2026-08-04T16:57:57-07:00
 
+Review: 2026-12-08
+
+- Disposition: archived as completed remediation history; all task entries remain intact with their original evidence.
+- Evidence: every task from `TEST-01` through `INTEGRATION-01` is recorded as completed, including the final independent review.
+- Verification: documentation and inbound-link review only; historical acceptance checks were not rerun for this archival decision.
+- Remaining work: no open task entries in this document. Later verification and release work remains in `docs/tasks/20260823-112531-post-remediation-codebase-health.md` and `docs/tasks/20260824-055513-postgresql-backup-restore-support.md`.
+
 ## Objective
 
 Remediate confirmed data-safety, security, reliability, performance, readability, and testability gaps in the `mongo-archive` and `mongo-unarchive` CLIs. This file is intended for independent sub-agents with no access to the review conversation.
@@ -794,7 +801,7 @@ These decisions do not block initial regression tests, but must be resolved befo
 
 1. Backup prefix/name contract and migration behavior for existing root-level objects.
 2. Whether retention guarantees a minimum of one prior verified backup in addition to the new upload.
-3. Whether multi-destination archive is all-or-nothing or supports an explicit partial-success mode and exit code. Follow-up: `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md`.
+3. Whether multi-destination archive is all-or-nothing or supports an explicit partial-success mode and exit code. Follow-up: `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md`.
 4. Whether restore must always name an object or may continue to select the latest eligible object when omitted.
 5. Default archive extraction limits based on realistic largest backups.
 6. Cleanup semantics for failed runs when `--keep` is set and whether a separate forensic-retention flag is preferable.

@@ -135,3 +135,14 @@ jobs:
       ref: ${{ github.sha }}
       tag_name: ${{ github.ref_name }}
     secrets: inherit # pragma: allowlist secret
+
+  publish-helm:
+    needs:
+    - publish-image
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-helm.yml
+    with:
+      ref: ${{ github.sha }}
+      version: ${{ github.ref_name }}

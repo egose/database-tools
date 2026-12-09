@@ -14,7 +14,7 @@ import (
 
 func TestLatestObjectReturnsNewestCandidate(t *testing.T) {
 	now := time.Date(2026, time.July, 28, 12, 0, 0, 0, time.UTC)
-	got, ok := latestObject([]objectTimestamp{
+	got, ok := latestObject([]BackupObject{
 		{Name: "older", ModifiedAt: now.Add(-2 * time.Hour)},
 		{Name: "newest", ModifiedAt: now},
 		{Name: "middle", ModifiedAt: now.Add(-time.Hour)},
@@ -60,8 +60,8 @@ func TestLatestGCPObjectUsesUpdatedTimestamp(t *testing.T) {
 
 func TestChooseLaterObjectUsesDeterministicNameTieBreak(t *testing.T) {
 	now := time.Date(2026, time.August, 12, 12, 0, 0, 0, time.UTC)
-	current := &objectTimestamp{Name: "mongo-archive/z.tar.gz", ModifiedAt: now}
-	got := chooseLaterObject(current, objectTimestamp{Name: "mongo-archive/a.tar.gz", ModifiedAt: now})
+	current := &BackupObject{Name: "mongo-archive/z.tar.gz", ModifiedAt: now}
+	got := chooseLaterObject(current, BackupObject{Name: "mongo-archive/a.tar.gz", ModifiedAt: now})
 	if got == nil || got.Name != "mongo-archive/a.tar.gz" {
 		t.Fatalf("chooseLaterObject() = %#v, want candidate with lexicographically smaller name", got)
 	}
@@ -69,7 +69,7 @@ func TestChooseLaterObjectUsesDeterministicNameTieBreak(t *testing.T) {
 
 func TestLatestEligibleObjectIgnoresMalformedAndOutOfScopeObjects(t *testing.T) {
 	now := time.Date(2026, time.August, 12, 12, 0, 0, 0, time.UTC)
-	got, ok := latestEligibleObject([]objectTimestamp{
+	got, ok := latestEligibleObject([]BackupObject{
 		{Name: "other/9987654321000-2026-08-10T010203.456Z.tar.gz", ModifiedAt: now.Add(time.Hour)},
 		{Name: "mongo-archive/not-a-backup.tar.gz", ModifiedAt: now.Add(2 * time.Hour)},
 		{Name: "mongo-archive/9987654321000-2026-08-10T010203.456Z.tar.gz", ModifiedAt: now.Add(-time.Hour)},
@@ -85,7 +85,7 @@ func TestLatestEligibleObjectIgnoresMalformedAndOutOfScopeObjects(t *testing.T) 
 
 func TestLatestEligibleObjectKeepsDatabasePrefixesIsolated(t *testing.T) {
 	now := time.Date(2026, time.August, 24, 12, 0, 0, 0, time.UTC)
-	objects := []objectTimestamp{
+	objects := []BackupObject{
 		{Name: "mongo-archive/9987654321000-2026-08-24T100000.000Z.tar.gz", ModifiedAt: now.Add(-time.Hour)},
 		{Name: "postgres-archive/9987654320999-2026-08-24T110000.000Z.tar.gz", ModifiedAt: now},
 	}

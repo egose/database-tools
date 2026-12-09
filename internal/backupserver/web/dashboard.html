@@ -1,0 +1,82 @@
+{{template "header" .}}
+<p class="muted">Storage and database checks run in the background. This page refreshes every 10 seconds.</p>
+<section id="storages" aria-labelledby="storages-heading">
+  <h2 id="storages-heading">Backup storage</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Storage</th><th>Backend</th><th>Database type</th><th>Status</th><th>Backups</th><th>Newest object</th><th>Last checked</th></tr></thead>
+      <tbody>
+        {{range .Storages}}
+        <tr>
+          <td><a href="/storages/{{.Name}}">{{.Name}}</a><small>{{.Prefix}}</small></td>
+          <td>{{.Backend}}</td><td>{{.Type}}</td><td>{{template "state" .Status}}</td>
+          <td>{{.Count}}</td><td>{{formatTime .Latest}}</td><td>{{formatTime .Status.CheckedAt}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section id="databases" aria-labelledby="databases-heading">
+  <h2 id="databases-heading">Database endpoints</h2>
+  {{if .Databases}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Endpoint</th><th>Type</th><th>Database</th><th>Status</th><th>Restore</th><th>Last checked</th></tr></thead>
+      <tbody>
+        {{range .Databases}}
+        <tr>
+          <td>{{.Name}}</td><td>{{.Type}}</td><td>{{.Database}}</td>
+          <td>{{template "state" .Status}}{{if .Status.Problem}}<small>{{.Status.Problem}}</small>{{end}}</td>
+          <td>{{if .AllowRestore}}Enabled{{else}}Disabled{{end}}</td><td>{{formatTime .Status.CheckedAt}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p class="muted">No database endpoints configured.</p>{{end}}
+</section>
+<section id="schedules" aria-labelledby="schedules-heading">
+  <h2 id="schedules-heading">Backup schedules</h2>
+  {{if .Schedules}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Schedule</th><th>Source</th><th>Storage</th><th>Cron</th><th>Next run</th><th>Last run</th></tr></thead>
+      <tbody>
+        {{range .Schedules}}
+        <tr>
+          <td>{{.Name}}</td><td>{{.Database}}</td><td><a href="/storages/{{.Storage}}">{{.Storage}}</a></td>
+          <td><code>{{.Cron}}</code><small>{{.TimeZone}}</small></td>
+          <td>{{formatTime .NextRun}}</td>
+          <td>{{if .LastRun.Status}}
+            <span class="state" data-state="{{.LastRun.Status}}">{{.LastRun.Status}}</span>
+            <small>{{formatTime .LastRun.StartedAt}}</small>
+          {{else}}—{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p class="muted">No backup schedules configured.</p>{{end}}
+</section>
+<section id="jobs" aria-labelledby="jobs-heading">
+  <h2 id="jobs-heading">Recent jobs</h2>
+  {{if .Jobs}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Storage</th><th>Database endpoint</th><th>Started</th><th>Finished</th><th>Status</th></tr></thead>
+      <tbody>
+        {{range .Jobs}}
+        <tr>
+          <td>{{.Action}}{{if .Schedule}}<small>{{.Schedule}}</small>{{else}}<small>{{fileName .Object}}</small>{{end}}</td>
+          <td><a href="/storages/{{.Storage}}">{{.Storage}}</a></td><td>{{.Database}}</td>
+          <td>{{formatTime .StartedAt}}</td><td>{{formatTime .FinishedAt}}</td>
+          <td><span class="state" data-state="{{.Status}}">{{.Status}}</span>{{if .Detail}}<small>{{.Detail}}</small>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p class="muted">No backups or restores run by this server since startup.</p>{{end}}
+</section>
+{{template "footer" .}}

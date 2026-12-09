@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"time"
 
@@ -30,7 +31,7 @@ type AzBlob struct {
 	uploadObject        func(context.Context, string, string) (string, error)
 	downloadObject      func(context.Context, string, *os.File) error
 	objectExists        func(context.Context, string) (bool, error)
-	listObjectPages     func(context.Context, func([]objectTimestamp) bool) error
+	listObjectPages     func(context.Context, func([]BackupObject) bool) error
 	deleteObject        func(context.Context, string) error
 }
 
@@ -101,9 +102,9 @@ func (this *AzBlob) GetTargetObjectName(ctx context.Context, blobName string) (s
 		return "", fmt.Errorf("object %q not found in container %q", blobName, this.ContainerName)
 	}
 
-	var latest *objectTimestamp
+	var latest *BackupObject
 
-	if err := this.azureListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	if err := this.azureListObjectPages(ctx, func(candidates []BackupObject) bool {
 		pageLatest, ok := latestEligibleObject(candidates, this.BackupPrefix)
 		if ok {
 			latest = chooseLaterObject(latest, pageLatest)
@@ -180,6 +181,23 @@ func (this *AzBlob) Download(ctx context.Context, blobName string, filePath stri
 	})
 }
 
+func (this *AzBlob) ListBackups(ctx context.Context) ([]BackupObject, error) {
+	return listBackups(ctx, this.BackupPrefix, this.azureListObjectPages)
+}
+
+func (this *AzBlob) OpenObject(ctx context.Context, name string) (io.ReadCloser, int64, error) {
+	ctx = contextOrBackground(ctx)
+	response, err := this.getBlockBlobClient(name).DownloadStream(ctx, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	size := int64(-1)
+	if response.ContentLength != nil {
+		size = *response.ContentLength
+	}
+	return response.NewRetryReader(ctx, nil), size, nil
+}
+
 func (this *AzBlob) DeleteOldObjects(ctx context.Context, currentObjectName string) error {
 	ctx = contextOrBackground(ctx)
 
@@ -190,7 +208,7 @@ func (this *AzBlob) DeleteOldObjects(ctx context.Context, currentObjectName stri
 	now := time.Now()
 	var pageErr error
 
-	if err := this.azureListObjectPages(ctx, func(candidates []objectTimestamp) bool {
+	if err := this.azureListObjectPages(ctx, func(candidates []BackupObject) bool {
 		for _, item := range candidates {
 			daysOld := now.Sub(item.ModifiedAt).Hours() / 24
 			mlog.Logvf(mlog.Info, "Checking object: %s (%.1f days old)", item.Name, daysOld)
@@ -233,7 +251,7 @@ func (this *AzBlob) azureObjectExists(ctx context.Context, name string) (bool, e
 	return false, fmt.Errorf("failed to retrieve metadata: %w", err)
 }
 
-func (this *AzBlob) azureListObjectPages(ctx context.Context, handle func([]objectTimestamp) bool) error {
+func (this *AzBlob) azureListObjectPages(ctx context.Context, handle func([]BackupObject) bool) error {
 	if this.listObjectPages != nil {
 		return this.listObjectPages(ctx, handle)
 	}
@@ -245,15 +263,20 @@ func (this *AzBlob) azureListObjectPages(ctx context.Context, handle func([]obje
 			return err
 		}
 
-		candidates := make([]objectTimestamp, 0, len(resp.Segment.BlobItems))
+		candidates := make([]BackupObject, 0, len(resp.Segment.BlobItems))
 		for _, item := range resp.Segment.BlobItems {
 			if item == nil || item.Name == nil || item.Properties == nil || item.Properties.LastModified == nil {
 				continue
 			}
 
-			candidates = append(candidates, objectTimestamp{
+			var size int64
+			if item.Properties.ContentLength != nil {
+				size = *item.Properties.ContentLength
+			}
+			candidates = append(candidates, BackupObject{
 				Name:       *item.Name,
 				ModifiedAt: *item.Properties.LastModified,
+				SizeBytes:  size,
 			})
 		}
 

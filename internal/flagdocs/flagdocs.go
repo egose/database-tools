@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/egose/database-tools/internal/backupserver"
 	"github.com/egose/database-tools/internal/toolconfig"
 	"github.com/egose/database-tools/mongoarchive"
 	"github.com/egose/database-tools/mongounarchive"
@@ -11,18 +12,21 @@ import (
 	"github.com/egose/database-tools/postgresunarchive"
 )
 
-func Markdown() string {
-	commands := []toolconfig.CommandDoc{
+func commandDocs() []toolconfig.CommandDoc {
+	return []toolconfig.CommandDoc{
 		mongoarchive.FlagDocumentation(),
 		mongounarchive.FlagDocumentation(),
 		postgresarchive.FlagDocumentation(),
 		postgresunarchive.FlagDocumentation(),
+		backupserver.FlagDocumentation(),
 	}
+}
 
+func Markdown() string {
 	var out strings.Builder
 	out.WriteString("# CLI Flags\n\n")
 	out.WriteString("This file is generated from the CLI flag definitions. Update the definitions and re-run the verification tests when flags change.\n")
-	for i, command := range commands {
+	for i, command := range commandDocs() {
 		if i > 0 {
 			out.WriteString("\n")
 		}

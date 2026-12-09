@@ -13,6 +13,7 @@ import (
 type archiveRestoreStorage interface {
 	ArchiveStorage
 	RestoreStorage
+	CatalogBackend
 }
 
 type providerContractSubject struct {
@@ -24,7 +25,7 @@ type providerContractSubject struct {
 
 type fakeProviderClient struct {
 	objects                map[string][]byte
-	pages                  [][]objectTimestamp
+	pages                  [][]BackupObject
 	failUploadVerification bool
 	failDelete             bool
 	failDownload           bool
@@ -110,7 +111,7 @@ func TestProviderContractPaginatedLatestSelection(t *testing.T) {
 
 	for _, subject := range newProviderContractSubjects(t) {
 		t.Run(subject.name, func(t *testing.T) {
-			subject.putPages(t, [][]objectTimestamp{
+			subject.putPages(t, [][]BackupObject{
 				{{Name: oldObject, ModifiedAt: now.Add(-48 * time.Hour)}, {Name: malformedObject, ModifiedAt: now.Add(48 * time.Hour)}},
 				{{Name: newObject, ModifiedAt: now}},
 			})
@@ -121,6 +122,13 @@ func TestProviderContractPaginatedLatestSelection(t *testing.T) {
 			}
 			if got != newObject {
 				t.Fatalf("GetTargetObjectName() = %q, want %q", got, newObject)
+			}
+			backups, err := subject.backend.ListBackups(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(backups) != 2 || backups[0].Name != newObject || backups[1].Name != oldObject {
+				t.Fatalf("ListBackups() = %+v, want only managed objects in newest-first order", backups)
 			}
 		})
 	}
@@ -151,7 +159,7 @@ func TestProviderContractRetentionDeletionFailure(t *testing.T) {
 	for _, subject := range newProviderContractSubjects(t) {
 		t.Run(subject.name, func(t *testing.T) {
 			subject.setExpiryDays(1)
-			subject.putPages(t, [][]objectTimestamp{{
+			subject.putPages(t, [][]BackupObject{{
 				{Name: oldObject, ModifiedAt: now.Add(-72 * time.Hour)},
 				{Name: currentObject, ModifiedAt: now},
 			}})
@@ -209,7 +217,7 @@ func TestProviderContractPartialDownloadCleanup(t *testing.T) {
 	}
 }
 
-func (s providerContractSubject) putPages(t *testing.T, pages [][]objectTimestamp) {
+func (s providerContractSubject) putPages(t *testing.T, pages [][]BackupObject) {
 	t.Helper()
 	if s.cloud != nil {
 		s.cloud.pages = pages
@@ -330,7 +338,7 @@ func (f *fakeProviderClient) exists(ctx context.Context, name string) (bool, err
 	return ok, nil
 }
 
-func (f *fakeProviderClient) listPages(ctx context.Context, handle func([]objectTimestamp) bool) error {
+func (f *fakeProviderClient) listPages(ctx context.Context, handle func([]BackupObject) bool) error {
 	for _, page := range f.pages {
 		if err := ctx.Err(); err != nil {
 			return err

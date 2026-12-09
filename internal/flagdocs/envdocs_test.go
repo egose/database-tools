@@ -8,12 +8,6 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/egose/database-tools/internal/toolconfig"
-	"github.com/egose/database-tools/mongoarchive"
-	"github.com/egose/database-tools/mongounarchive"
-	"github.com/egose/database-tools/postgresarchive"
-	"github.com/egose/database-tools/postgresunarchive"
 )
 
 func TestPublicEnvironmentLookupsAreDocumented(t *testing.T) {
@@ -88,7 +82,7 @@ func TestPublicEnvironmentLookupsAreDocumented(t *testing.T) {
 
 func documentedEnvKeys() map[string]bool {
 	documented := map[string]bool{}
-	for _, command := range []toolconfig.CommandDoc{mongoarchive.FlagDocumentation(), mongounarchive.FlagDocumentation(), postgresarchive.FlagDocumentation(), postgresunarchive.FlagDocumentation()} {
+	for _, command := range commandDocs() {
 		for _, flag := range command.Flags {
 			addDocumentedEnvKey(documented, flag.EnvVar)
 		}

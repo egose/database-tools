@@ -1,0 +1,30 @@
+{{define "header"}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{if .Refresh}}<meta http-equiv="refresh" content="10">{{end}}
+    <title>{{.Title}} · Database Tools</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Database Tools</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Overview</a>
+        <a href="/#schedules">Schedules</a>
+        <a href="/#jobs">Jobs</a>
+      </nav>
+    </header>
+    <main>
+      <h1>{{.Title}}</h1>
+{{end}}
+{{define "footer"}}
+    </main>
+  </body>
+</html>
+{{end}}
+{{define "state"}}
+  <span class="state" data-state="{{.Label}}" title="{{.Problem}}">{{.Label}}</span>
+{{end}}

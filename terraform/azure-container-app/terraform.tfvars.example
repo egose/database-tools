@@ -1,0 +1,46 @@
+# Copy to terraform.tfvars and replace every placeholder before applying.
+# terraform.tfvars is ignored by Git.
+
+location            = "eastus"
+resource_group_name = "rg-backup-server"
+name_prefix         = "backup-server"
+image_tag           = "0.24.0" # Replace with a published image containing backup-server.
+
+# Required for public ingress. Replace this documentation-only address with
+# your trusted public IP or corporate egress range. Do not use 0.0.0.0/0.
+ingress_allowed_cidrs = ["203.0.113.10/32"]
+
+# The default configuration creates a catalog-only dashboard backed by the
+# private Azure Blob container provisioned in main.tf. HCL requires $${...}
+# to produce the literal ${...} references read by backup-server.
+backup_server_config = <<-YAML
+  storages:
+    postgres-azure:
+      databaseType: postgres
+      settings:
+        az-account-name: $${AZURE_STORAGE_ACCOUNT_NAME}
+        az-account-key: $${AZURE_STORAGE_ACCOUNT_KEY}
+        az-container-name: $${AZURE_BACKUP_CONTAINER}
+YAML
+
+# Optional non-secret settings.
+environment_variables = {}
+
+# Add database URIs, webhook URLs, and other credentials here. This file is
+# ignored by Git, but Terraform state still contains these sensitive values.
+secret_environment_variables = {}
+
+# Optional private registry authentication. Public GHCR images need none.
+registry_server   = ""
+registry_username = ""
+# registry_password = "replace-with-a-registry-token"
+
+# Optional pre-supplied login. Omit admin_password to generate a persistent
+# random password. Supply your own only in the ignored local copy.
+admin_username = "admin"
+
+tags = {
+  application = "backup-server"
+  managed_by  = "terraform"
+  environment = "development"
+}

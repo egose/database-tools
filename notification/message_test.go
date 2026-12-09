@@ -26,6 +26,20 @@ func TestBuildMessageForFailure(t *testing.T) {
 	}
 }
 
+func TestBuildEventMessage(t *testing.T) {
+	msg := BuildEventMessage(Event{
+		Success: true, Location: time.UTC, Prefix: "[production]",
+		Title:       `Scheduled backup "nightly" completed successfully`,
+		DetailLabel: "Backup", Detail: "Database: source\nStorage: archive",
+	})
+	if msg.Text != `[production] Scheduled backup "nightly" completed successfully` || msg.Status != "Success" {
+		t.Fatalf("BuildEventMessage() = %+v", msg)
+	}
+	if msg.FilenameOrErrorLabel != "Backup" || msg.FilenameOrError != "Database: source\nStorage: archive" {
+		t.Fatalf("BuildEventMessage() details = %+v", msg)
+	}
+}
+
 func TestBuildMessageRedactsCredentialedURIs(t *testing.T) {
 	msg := BuildMessage(false, time.UTC, "", "failed to upload mongodb://user:secret@db1.example.com:27017/test?sig=secret")
 	if strings.Contains(msg.FilenameOrError, "secret") {

@@ -37,7 +37,7 @@ func (this *LocalStorage) GetTargetObjectName(ctx context.Context, objectName st
 	}
 
 	if objectName == "" {
-		return this.getLastUpdatedFile()
+		return this.getLastUpdatedFile(contextOrBackground(ctx))
 	}
 
 	resolved, found, err := resolveExplicitObjectName(this.BackupPrefix, objectName, func(candidate string) (bool, error) {
@@ -107,6 +107,60 @@ func (this *LocalStorage) Download(ctx context.Context, objectName string, fileP
 	return nil
 }
 
+func (this *LocalStorage) ListBackups(ctx context.Context) ([]BackupObject, error) {
+	info, err := os.Stat(this.LocalPath)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("local storage root is not a directory")
+	}
+	return listBackups(ctx, this.BackupPrefix, func(ctx context.Context, handle func([]BackupObject) bool) error {
+		objects, err := this.listScopedObjects(ctx)
+		if err != nil {
+			return err
+		}
+		handle(objects)
+		return nil
+	})
+}
+
+func (this *LocalStorage) OpenObject(ctx context.Context, name string) (io.ReadCloser, int64, error) {
+	if err := contextOrBackground(ctx).Err(); err != nil {
+		return nil, 0, err
+	}
+	name = filepath.FromSlash(name)
+	if _, err := utils.ResolvePathWithinRoot(this.LocalPath, name); err != nil {
+		return nil, 0, err
+	}
+	root, err := os.OpenRoot(this.LocalPath)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer root.Close()
+	info, err := root.Lstat(name)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, 0, fmt.Errorf("local object is not a regular file")
+	}
+	file, err := root.Open(name)
+	if err != nil {
+		return nil, 0, err
+	}
+	info, err = file.Stat()
+	if err != nil {
+		_ = file.Close()
+		return nil, 0, err
+	}
+	if !info.Mode().IsRegular() {
+		_ = file.Close()
+		return nil, 0, fmt.Errorf("local object is not a regular file")
+	}
+	return file, info.Size(), nil
+}
+
 func (this *LocalStorage) DeleteOldObjects(ctx context.Context, currentObjectName string) error {
 	ctx = contextOrBackground(ctx)
 	if err := ctx.Err(); err != nil {
@@ -118,7 +172,7 @@ func (this *LocalStorage) DeleteOldObjects(ctx context.Context, currentObjectNam
 		return nil
 	}
 
-	objects, err := this.listScopedObjects()
+	objects, err := this.listScopedObjects(ctx)
 	if err != nil {
 		return err
 	}
@@ -150,8 +204,8 @@ func (this *LocalStorage) Close() error {
 	return nil
 }
 
-func (this *LocalStorage) getLastUpdatedFile() (string, error) {
-	objects, err := this.listScopedObjects()
+func (this *LocalStorage) getLastUpdatedFile(ctx context.Context) (string, error) {
+	objects, err := this.listScopedObjects(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -164,7 +218,7 @@ func (this *LocalStorage) getLastUpdatedFile() (string, error) {
 	return latest.Name, nil
 }
 
-func (this *LocalStorage) listScopedObjects() ([]objectTimestamp, error) {
+func (this *LocalStorage) listScopedObjects(ctx context.Context) ([]BackupObject, error) {
 	scopeRoot, err := this.getScopeRoot()
 	if err != nil {
 		return nil, err
@@ -176,9 +230,12 @@ func (this *LocalStorage) listScopedObjects() ([]objectTimestamp, error) {
 		return nil, err
 	}
 
-	objects := make([]objectTimestamp, 0)
+	objects := make([]BackupObject, 0)
 	err = filepath.Walk(scopeRoot, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if info.IsDir() {
@@ -192,10 +249,14 @@ func (this *LocalStorage) listScopedObjects() ([]objectTimestamp, error) {
 		if info.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("symlink objects are not allowed: %q", relPath)
 		}
+		if !info.Mode().IsRegular() {
+			return nil
+		}
 
-		objects = append(objects, objectTimestamp{
+		objects = append(objects, BackupObject{
 			Name:       filepath.ToSlash(relPath),
 			ModifiedAt: info.ModTime(),
+			SizeBytes:  info.Size(),
 		})
 		return nil
 	})

@@ -2,10 +2,17 @@
 
 Created: 2026-08-23T11:25:31-07:00
 
+Review: 2026-12-08
+
+- Disposition: retained as an active mixed-status record; completed tasks and their dependencies remain alongside unresolved release and integration work.
+- Evidence: `RELEASE-01`, `RELEASE-02`, `CI-02`, and `SUPPLY-01` remain blocked in their recorded evidence. The current exceptions in `internal/releasegovulncheck/gate.go` have `ReviewBy: 2026-11-30` and still point to `SUPPLY-01`, so that live tracking reference must remain at this path.
+- Verification: documentation and inbound-link review only; historical Docker and CI blockers were not rerun or assumed resolved.
+- Remaining work: renew or resolve the expired vulnerability exceptions and supply the missing acceptance evidence recorded under the blocked tasks before changing their statuses.
+
 Related task files:
 
-- `docs/tasks/20260804-165757-codebase-health-remediation.md`
-- `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md`
+- `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md`
 
 ## Objective
 
@@ -34,7 +41,7 @@ Address current correctness, configuration, release-safety, readability, perform
 The worktree was clean at review start. On 2026-08-23, the following commands passed:
 
 ```sh
-go test -shuffle=on -coverprofile=/tmp/opencode/database-tools-coverage.out ./...
+go test -shuffle=on -coverprofile='<temporary-directory>/database-tools-coverage.out' ./...
 go vet ./...
 ```
 
@@ -197,7 +204,7 @@ References:
 - `Makefile:55-65`
 - `scripts/release-govulncheck.sh:1-47`
 - `docs/release-artifact-policy.md:27-31`
-- `docs/tasks/20260804-165757-codebase-health-remediation.md:123-169`
+- `docs/tasks/archive/20260804-165757-codebase-health-remediation.md:130-176`
 
 Implementation requirements:
 
@@ -602,7 +609,7 @@ References:
 - `storage/gcp_test.go:11-48`
 - `storage/listing_test.go:5-36`
 - `test/test.bats:111-222`
-- `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md:209-214`
+- `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md:216-221`
 
 Implementation requirements:
 
@@ -618,7 +625,7 @@ Acceptance criteria:
 - Every provider passes the same observable contract suite.
 - Removing a critical-path regression test causes a coverage gate to fail.
 - The mixed-backend failure scenario is covered beyond direct orchestration-unit tests.
-- `go test -shuffle=on -coverprofile=/tmp/coverage.out ./...` and `go test -race -shuffle=on ./...` pass.
+- `go test -shuffle=on -coverprofile='<temporary-directory>/coverage.out' ./...` and `go test -race -shuffle=on ./...` pass.
 
 Completion evidence:
 
@@ -628,9 +635,9 @@ Completion evidence:
 - Implemented: `test/test.bats` includes an end-to-end local-plus-S3 second-upload failure scenario that asserts nonzero exit, explicit partial-state output, explicit no-retention output, and preserved old local backup state.
 - Verified: `go test -shuffle=on -run 'TestProviderContract' ./storage`
 - Result: passed
-- Verified: `go test -shuffle=on -coverprofile=/tmp/coverage.out ./...`
+- Verified: `go test -shuffle=on -coverprofile='<temporary-directory>/coverage.out' ./...`
 - Result: passed; total statement coverage was `59.6%`.
-- Verified: `go test -shuffle=on -coverprofile=/tmp/storage-coverage.out ./storage` and `go tool cover -func=/tmp/storage-coverage.out`
+- Verified: `go test -shuffle=on -coverprofile='<temporary-directory>/storage-coverage.out' ./storage` and `go tool cover -func='<temporary-directory>/storage-coverage.out'`
 - Result: passed; storage statement coverage was `55.2%`; AWS, Azure, and GCP operational methods had nonzero unit coverage for target selection, upload, download, retention deletion, existence/list/delete seams.
 - Verified: `go test -race -shuffle=on ./...`
 - Result: passed
@@ -695,7 +702,7 @@ Completion evidence:
 - Result: passed
 - Verified: `DATABASE_URL='mongodb://127.0.0.1:1' timeout 20s go run ./test/testdb-drop.go`
 - Result: exited nonzero within the documented helper bound with `server selection error: context deadline exceeded`.
-- Verified: `go build -o /tmp/opencode/testdb-setup ./test/testdb-setup.go`, `go build -o /tmp/opencode/testdb-check ./test/testdb-check.go`, `go build -o /tmp/opencode/testdb-drop ./test/testdb-drop.go`
+- Verified: `go build -o '<temporary-directory>/testdb-setup' ./test/testdb-setup.go`, `go build -o '<temporary-directory>/testdb-check' ./test/testdb-check.go`, `go build -o '<temporary-directory>/testdb-drop' ./test/testdb-drop.go`
 - Result: passed
 - Verified: `go test -race -shuffle=on ./...`
 - Result: passed
@@ -764,6 +771,8 @@ Completion evidence:
 - Result: passed
 - Verified: `go test ./... -count=1`
 - Result: passed
+
+<a id="SUPPLY-01"></a>
 
 ### Task SUPPLY-01: Align Toolchains And Harden Reproducibility
 
@@ -835,7 +844,7 @@ Blocked evidence:
 - Result: passed with pnpm `11.17.0`.
 - Verified: `python3 -m pip install --require-hashes -r requirements-lock.txt --dry-run`
 - Result: passed.
-- Verified: `python3 -m venv /tmp/opencode/supply-python-venv && /tmp/opencode/supply-python-venv/bin/python -m pip install --require-hashes -r requirements-lock.txt`
+- Verified: `python3 -m venv '<temporary-directory>/supply-python-venv' && '<temporary-directory>/supply-python-venv/bin/python' -m pip install --require-hashes -r requirements-lock.txt`
 - Result: passed.
 - Verified: `make check-reproducible-archives VERSION=v0.15.0 SOURCE_DATE_EPOCH=1787449531`
 - Result: passed; two independent clean archive builds produced identical SHA-256 manifests.
@@ -961,7 +970,7 @@ Completion evidence:
 
 - Reviewer: independent final-review sub-agent for `INTEGRATION-01` only.
 - Changed: `examples/cronjob-archive.yaml` was reformatted by `pre-commit run --all-files`; `docs/tasks/20260823-112531-post-remediation-codebase-health.md` updated with this final review evidence.
-- Review scope: read this task file including all statuses/evidence; read related completed task files `docs/tasks/20260804-165757-codebase-health-remediation.md` and `docs/tasks/20260813-105920-multi-backend-archive-contract-remediation.md`; reviewed changed restore/archive pipelines, runtime/config parsing, storage/provider contracts, notification redaction/transport boundaries, generated docs/example checks, CI/release/publish workflows, Dockerfile, Makefile, vulnerability gate, and supply-chain checks.
+- Review scope: read this task file including all statuses/evidence; read related completed task files `docs/tasks/archive/20260804-165757-codebase-health-remediation.md` and `docs/tasks/archive/20260813-105920-multi-backend-archive-contract-remediation.md`; reviewed changed restore/archive pipelines, runtime/config parsing, storage/provider contracts, notification redaction/transport boundaries, generated docs/example checks, CI/release/publish workflows, Dockerfile, Makefile, vulnerability gate, and supply-chain checks.
 - Acceptance review: partial restore results now return `restorePartialResultError` before post-restore updates or completion-success logging; zero-failure restores still apply updates; incomplete AWS/Azure/GCP intent is rejected with setting names instead of supplied values; runtime timeouts/limits are parsed into config before operation side effects; cleanup and close errors preserve primary errors; cron shutdown is owned by the caller context and uses gocron `LimitModeReschedule`, documented upstream as skip-and-reschedule rather than queueing; archive multi-backend upload runs all uploads before any retention and reports explicit partial state on mixed outcomes; restore backends carry explicit identity and duplicate canonical names fail; public flags/env/docs/examples and release metadata were checked for agreement.
 - Security review: validation errors, normal logs, notification payload construction, generated docs, examples, release task evidence, and release artifacts were reviewed for credential leakage. No normal path was found that logs configured secret values; notification error bodies and Mongo/cloud URI userinfo/query credentials are redacted. Remaining exported credential/provider fields are not formatted in normal logs and remain documented as a nonblocking P2 follow-up under optional provider encapsulation.
 - Verified: `go test ./mongounarchive/main -run 'TestRestorePipelinePartialResultFailsBeforeUpdatesAndSuccessLog|TestRestorePipelineZeroFailureResultAppliesUpdatesAndSucceeds|TestRestorePipelineRejectsIncompleteStorageBeforeSideEffects|TestRestorePipelinePropagatesCancellationToUpdates|TestRestorePipelineCleanupByStage' -count=1`
@@ -970,9 +979,9 @@ Completion evidence:
 - Result: passed.
 - Verified: `git diff --check`
 - Result: passed.
-- Verified: `go test -shuffle=on -count=1 -coverprofile=/tmp/coverage.out ./...`
+- Verified: `go test -shuffle=on -count=1 -coverprofile='<temporary-directory>/coverage.out' ./...`
 - Result: passed; total statement coverage remained `59.6%`, storage package coverage `55.2%`, and AWS/Azure/GCP provider operational methods had nonzero contract coverage.
-- Verified: `go tool cover -func=/tmp/coverage.out`
+- Verified: `go tool cover -func='<temporary-directory>/coverage.out'`
 - Result: passed; coverage summary generated successfully with total `59.6%`.
 - Verified: `go test -race -shuffle=on -count=1 ./...`
 - Result: passed.
@@ -1062,8 +1071,8 @@ Run targeted commands under each task first. After all accepted tasks are integr
 
 ```sh
 git diff --check
-go test -shuffle=on -count=1 -coverprofile=/tmp/coverage.out ./...
-go tool cover -func=/tmp/coverage.out
+go test -shuffle=on -count=1 -coverprofile='<temporary-directory>/coverage.out' ./...
+go tool cover -func='<temporary-directory>/coverage.out'
 go test -race -shuffle=on -count=1 ./...
 go vet ./...
 go mod verify

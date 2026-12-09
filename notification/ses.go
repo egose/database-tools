@@ -88,6 +88,15 @@ func ValidateSESOptions(endpoint, region, accessKeyID, secretAccessKey, from, to
 }
 
 func (s *SES) Send(ctx context.Context, success bool, loc *time.Location, filenameOrError string) error {
+	return s.send(ctx, success, BuildMessage(success, loc, s.SubjectPrefix, filenameOrError))
+}
+
+func (s *SES) SendEvent(ctx context.Context, event Event) error {
+	event.Prefix = s.SubjectPrefix
+	return s.send(ctx, event.Success, BuildEventMessage(event))
+}
+
+func (s *SES) send(ctx context.Context, success bool, msg Message) error {
 	if success && s.notifyOnFailureOnly {
 		return nil
 	}
@@ -95,7 +104,6 @@ func (s *SES) Send(ctx context.Context, success bool, loc *time.Location, filena
 		return fmt.Errorf("SES client is not initialized")
 	}
 
-	msg := BuildMessage(success, loc, s.SubjectPrefix, filenameOrError)
 	body := BuildPlainTextBody(msg)
 	input := &ses.SendEmailInput{
 		Destination: &ses.Destination{ToAddresses: aws.StringSlice(s.To)},

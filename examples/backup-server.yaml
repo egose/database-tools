@@ -1,0 +1,56 @@
+checkInterval: 30s
+checkTimeout: 10s
+operationTimeout: 2h
+notificationTimeout: 30s
+
+notifications:
+  ops-slack:
+    type: slack
+    webhookURL: ${OPS_SLACK_WEBHOOK_URL}
+    prefix: '[database-backups]'
+    notifyOnFailureOnly: true
+  dba-email:
+    type: smtp
+    host: smtp.example.com
+    port: 587
+    username: ${BACKUP_SMTP_USERNAME}
+    password: ${BACKUP_SMTP_PASSWORD}
+    from: backups@example.com
+    to: [dba@example.com, ops@example.com]
+    prefix: '[database-backups]'
+
+databases:
+  app-source:
+    type: postgres
+    uri: ${APP_SOURCE_URI}
+  app-recovery:
+    type: postgres
+    uri: ${APP_RECOVERY_URI}
+    allowRestore: true
+  mongo-recovery:
+    type: mongodb
+    uri: ${MONGO_RECOVERY_URI}
+    database: recovery
+    allowRestore: true
+
+storages:
+  app-local:
+    databaseType: postgres
+    settings:
+      local-path: ./backups
+  mongo-s3:
+    databaseType: mongodb
+    sourceDatabase: app
+    settings:
+      aws-bucket: app-backups
+      aws-region: us-east-1
+      aws-access-key-id: ${BACKUP_AWS_ACCESS_KEY_ID}
+      aws-secret-access-key: ${BACKUP_AWS_SECRET_ACCESS_KEY}
+
+schedules:
+  app-nightly:
+    database: app-source
+    storage: app-local
+    cron: 0 2 * * *
+    timeZone: UTC
+    notifications: [ops-slack, dba-email]

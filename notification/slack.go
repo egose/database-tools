@@ -27,11 +27,19 @@ func (s *Slack) Init(webhookURL, webhookPrefix string, notifyOnFailureOnly bool,
 }
 
 func (s *Slack) Send(ctx context.Context, success bool, loc *time.Location, filenameOrError string) error {
+	return s.send(ctx, success, BuildMessage(success, loc, s.WebhookPrefix, filenameOrError))
+}
+
+func (s *Slack) SendEvent(ctx context.Context, event Event) error {
+	event.Prefix = s.WebhookPrefix
+	return s.send(ctx, event.Success, BuildEventMessage(event))
+}
+
+func (s *Slack) send(ctx context.Context, success bool, msg Message) error {
 	if success && s.notifyOnFailureOnly {
 		return nil
 	}
 
-	msg := BuildMessage(success, loc, s.WebhookPrefix, filenameOrError)
 	payload := map[string]interface{}{
 		"text": msg.Text,
 		"blocks": []map[string]interface{}{

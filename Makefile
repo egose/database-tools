@@ -33,8 +33,10 @@ release-verify: check-toolchain test-asdf $(GOVULNCHECK)
 	docker run --rm "$$image" mongo-unarchive --version; \
 	docker run --rm "$$image" postgres-archive --version; \
 	docker run --rm "$$image" postgres-unarchive --version; \
+	docker run --rm "$$image" backup-server --version; \
 	docker run --rm "$$image" pg_dump --version; \
 	docker run --rm "$$image" pg_restore --version; \
+	docker run --rm "$$image" psql --version; \
 	bash ./scripts/container-roundtrip.sh "$$image"
 	VERSION="$(VERSION)" SOURCE_DATE_EPOCH="$(SOURCE_DATE_EPOCH)" pnpm run release:build
 	VERSION="$(VERSION)" SOURCE_DATE_EPOCH="$(SOURCE_DATE_EPOCH)" pnpm run release:verify
@@ -46,6 +48,7 @@ build:
 	CGO_ENABLED=0 go build $(GO_BUILD_FLAGS) -ldflags "-buildid= -X main.version=$(VERSION)" -o "$(DIST_DIR)/mongo-unarchive" ./mongounarchive/main
 	CGO_ENABLED=0 go build $(GO_BUILD_FLAGS) -ldflags "-buildid= -X main.version=$(VERSION)" -o "$(DIST_DIR)/postgres-archive" ./postgresarchive/main
 	CGO_ENABLED=0 go build $(GO_BUILD_FLAGS) -ldflags "-buildid= -X main.version=$(VERSION)" -o "$(DIST_DIR)/postgres-unarchive" ./postgresunarchive/main
+	CGO_ENABLED=0 go build $(GO_BUILD_FLAGS) -ldflags "-buildid= -X main.version=$(VERSION)" -o "$(DIST_DIR)/backup-server" ./cmd/backup-server
 	echo complete
 
 .PHONY: format

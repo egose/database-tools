@@ -84,6 +84,15 @@ func ValidateSMTPOptions(host, port, username, password, from, to, subjectPrefix
 }
 
 func (s *SMTP) Send(ctx context.Context, success bool, loc *time.Location, filenameOrError string) error {
+	return s.send(ctx, success, BuildMessage(success, loc, s.SubjectPrefix, filenameOrError))
+}
+
+func (s *SMTP) SendEvent(ctx context.Context, event Event) error {
+	event.Prefix = s.SubjectPrefix
+	return s.send(ctx, event.Success, BuildEventMessage(event))
+}
+
+func (s *SMTP) send(ctx context.Context, success bool, msg Message) error {
 	ctx = contextOrBackground(ctx)
 
 	if success && s.notifyOnFailureOnly {
@@ -93,7 +102,6 @@ func (s *SMTP) Send(ctx context.Context, success bool, loc *time.Location, filen
 		return err
 	}
 
-	msg := BuildMessage(success, loc, s.SubjectPrefix, filenameOrError)
 	subject := msg.Text
 	body := BuildPlainTextBody(msg)
 	message, err := buildEmailMessage(s.From, s.To, subject, body)
