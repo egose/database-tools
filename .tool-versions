@@ -1,10 +1,10 @@
 nodejs 26.7.0
 python 3.14.7
-golang 1.26.9
+golang 1.26.11
 pnpm 11.24.0
 bats 1.14.0
 act 0.2.89
-docker-compose 5.5.0
+docker-compose 5.8.1
 mongosh 2.10.0
 actionlint 1.7.12
 shellcheck 0.12.0

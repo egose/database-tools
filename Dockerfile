@@ -1,5 +1,5 @@
 # See docs/release-artifact-policy.md for the release toolchain contract.
-FROM golang:1.26.9@sha256:37cfcca63222ec499bec5e8ad7aad52dbf7529db36d5812b8eae2f0621aa92d6 AS build
+FROM golang:1.26.11@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62 AS build
 
 WORKDIR /app
 

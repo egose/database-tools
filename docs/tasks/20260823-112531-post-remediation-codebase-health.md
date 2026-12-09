@@ -2,12 +2,12 @@
 
 Created: 2026-08-23T11:25:31-07:00
 
-Review: 2026-12-08
+Review: 2026-12-09
 
 - Disposition: retained as an active mixed-status record; completed tasks and their dependencies remain alongside unresolved release and integration work.
-- Evidence: `RELEASE-01`, `RELEASE-02`, `CI-02`, and `SUPPLY-01` remain blocked in their recorded evidence. The current exceptions in `internal/releasegovulncheck/gate.go` have `ReviewBy: 2026-11-30` and still point to `SUPPLY-01`, so that live tracking reference must remain at this path.
-- Verification: documentation and inbound-link review only; historical Docker and CI blockers were not rerun or assumed resolved.
-- Remaining work: renew or resolve the expired vulnerability exceptions and supply the missing acceptance evidence recorded under the blocked tasks before changing their statuses.
+- Evidence: `RELEASE-01`, `RELEASE-02`, `CI-02`, and `SUPPLY-01` remain blocked in their recorded evidence. The current exceptions in `internal/releasegovulncheck/gate.go` were reviewed and renewed with `ReviewBy: 2027-03-09` and still point to `SUPPLY-01`, so that live tracking reference must remain at this path.
+- Verification: dependency, toolchain, unit/race test, vet, module, supply-chain, and vulnerability-gate checks passed on 2026-12-09; `docker buildx build --check .` remains blocked because the Docker Desktop Linux engine is unavailable.
+- Remaining work: resolve the renewed no-fix vulnerability exceptions through dependency removal and supply the missing acceptance evidence recorded under the blocked tasks before changing their statuses.
 
 Related task files:
 
@@ -868,6 +868,15 @@ Blocked evidence:
 - Result: passed; the gate reported `35 reachable findings matched documented unexpired exceptions; 28 imported/module-only findings were not reachable at symbol level`.
 - Blocked: `docker buildx build --check .`
 - Exact blocker: `The command 'docker' could not be found in this WSL 2 distro. We recommend to activate the WSL integration in Docker Desktop settings.`
+
+Review evidence (2026-12-09):
+
+- Changed: synchronized Go to `1.26.11`; upgraded `github.com/klauspost/compress` to `v1.20.2`, OpenTelemetry modules to `v1.47.0`, `golang.org/x/net` to `v0.62.0`, and `golang.org/x/crypto` to the upstream fix revision; allowed the required `x/sync`, `x/sys`, `x/term`, and `x/text` transitive upgrades.
+- Changed: reviewed the unchanged no-fix archive/rardecode rationale and renewed only the existing symbol-scoped exceptions through `2027-03-09`; dependency removal remains the required permanent resolution.
+- Verified: `bash ./scripts/check-supply-chain.sh`, `go test -shuffle=on ./...`, `go test -race -shuffle=on ./...`, `go vet ./...`, `go mod verify`, and `git diff --check`.
+- Verified: `bash ./scripts/release-govulncheck.sh <govulncheck-v1.1.4-path> ./...` using Go `1.26.11`.
+- Result: passed; the gate reported `35 reachable findings matched documented unexpired exceptions; 8 imported/module-only findings were not reachable at symbol level`.
+- Blocked: `docker buildx build --check .` could not connect to the Docker API because the Docker Desktop Linux engine is unavailable; this acceptance criterion remains unverified.
 
 ### Task GOVERNANCE-01: Define Security And Ownership Policy
 
