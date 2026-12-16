@@ -19,7 +19,7 @@ COPY utils ./utils
 RUN make build VERSION="${VERSION}"
 
 # See https://hub.docker.com/_/alpine/tags
-FROM alpine:3.23.6@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ARG VERSION=localdev
 ARG REVISION=unknown
